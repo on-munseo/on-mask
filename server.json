@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.on-munseo/on-mask",
+  "title": "On 개인정보 가리기",
+  "description": "Find and mask personal data (registration and phone numbers, names, addresses) in Korean text",
+  "version": "1.0.0",
+  "websiteUrl": "https://github.com/on-munseo/on-mask",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://onmunseo.kr/mcp/mask"
+    }
+  ]
+}

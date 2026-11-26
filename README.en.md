@@ -1,0 +1,280 @@
+<div align="center">
+
+# On 개인정보 가리기 (on-mask)
+
+A remote MCP server that finds personal data in Korean documents and text, reports what it found, and returns a masked version
+
+[한국어](README.md) · **English**
+
+`https://onmunseo.kr/mcp/mask`
+
+</div>
+
+Finds personal data — resident and alien registration numbers, mobile numbers, e-mail, account, card, passport, licence and vehicle numbers, addresses and people’s names — and access secrets (such as password fields) in a document (HWP/HWPX, PDF, Word and more) or pasted text. It reports only the kinds, counts, masked previews and positions of what it found (never the full values), or returns the text masked like “[전화번호 가림]” (phone number masked). Detection combines rules with a small model we trained from scratch (names and addresses); nothing is sent to outside AI companies.
+
+This repository holds only the setup guide and configuration files (there is no web page here — to use a screen, open the [On 문서 web editor](https://onmunseo.kr/app/)). The engine and server code of the service are not public. The service and its tools speak Korean.
+
+> [!IMPORTANT]
+> **Your document goes to the On 문서 server.** Documents and text sent to this endpoint are processed on the server (`https://onmunseo.kr`). The server handles them in memory only and discards them when done; it keeps no document files, contents or file names. The access log holds only the key alias, tool name, request size, time taken and success. To mask without sending anything to the server, use “개인정보 가리기” (mask personal data) in the On 문서 web editor ([onmunseo.kr/app/](https://onmunseo.kr/app/)) — it masks inside your browser with rules only (the model below is not used there).
+
+**Jump to:** [Why](#in-short--why-use-it) · [Tools](#what-it-does) · [Connect](#connect) · [Examples](#examples) · [Measured results](#measured-results) · [Guest and key](#guest-and-key) · [Safety](#safety) · [Good to know](#good-to-know)
+
+## In short — why use it
+
+| Common pain | With On 개인정보 가리기 |
+|---|---|
+| You delete phone and registration numbers one by one before handing text to an AI | `on_mask_text` finds them and returns the text masked, like “[전화번호 가림]” |
+| You want to know first what is in there and how much | `on_find_pii` reports kinds, counts, masked previews and positions only — never the full values |
+| Names are hard to catch with rules alone | A small model is added to the rules for names and addresses (see results: name recall on the public test 58.4% with rules only, 95.6% with the model) |
+| You need a masked HWPX file | `on_mask_hwpx` returns a masked Korean document file (key holders) |
+
+**When you do not need it:** If there are only one or two items, deleting them yourself is quicker. For documents you do not want to send to a server, use the web editor (masks in your browser) or mask by hand.
+
+## What it does
+
+| Tool | What it does | Guest |
+|---|---|---|
+| `on_find_pii` | Returns the kinds, counts, masked previews and positions (paragraph) of personal data and access secrets in a document or pasted `text` (up to 300,000 characters); never the full values | yes |
+| `on_mask_text` | Returns the document’s text and tables (or `text`) as Markdown with items masked, like “[전화번호 가림]” | yes |
+| `on_mask_hwpx` | A Korean document file (HWPX) with personal data masked; the download link lasts 15 minutes | key |
+
+- The 2 guest tools were checked on 2026-11-26 by calling `tools/list` on the live server as a guest.
+
+## Connect
+
+**Claude Code** — one line in the terminal (`-s user` makes it available in every folder):
+
+```bash
+claude mcp add --transport http -s user on-mask https://onmunseo.kr/mcp/mask
+```
+
+**Claude Code plugin** — one line (Claude Code 2.1.275 or later):
+
+```bash
+claude plugin install on-mask --marketplace on-munseo/on-mask
+```
+
+In every app, the conversation in which you register the server does not get the tools yet. Restart the app once (Claude Code: `/exit`, then `claude`; VS Code: a new chat) or open a new conversation, and the tools are there from then on. Without a key, skip the sign-in step and use it as a guest.
+
+> To use all document tools and the law tools (On 근거) together, add `https://onmunseo.kr/mcp` instead of this bundle (recommended — [On 문서](https://github.com/on-munseo/on-munseo.github.io)). If you add both, the same tools appear twice.
+
+### Claude Code — more
+
+- With a key: in Claude Code open `/mcp` → `on-mask` → Authenticate, and the On 문서 sign-in page opens. Enter your key there.
+- To pass the key as a header: `claude mcp add --transport http -s user on-mask https://onmunseo.kr/mcp/mask --header "Authorization: Bearer <key>"`. This stores the key in `~/.claude.json`, so the sign-in page is the better way.
+- Two-step plugin install (older versions): `claude plugin marketplace add on-munseo/on-mask`, then `claude plugin install on-mask@on-mask`. In a Claude Code chat: `/plugin marketplace add on-munseo/on-mask` → `/plugin install on-mask@on-mask`.
+- Check: `claude mcp list` · remove: `claude mcp remove on-mask`.
+
+### claude.ai · Claude Desktop (connectors)
+
+Settings → Connectors → “Add custom connector”: name `On 개인정보 가리기`, URL `https://onmunseo.kr/mcp/mask`, then Connect. With a key, enter it on the On 문서 sign-in page that opens; without one you are a guest. Menu names differ by plan and version, and some plans may not have this menu.
+
+To add it to Claude Desktop through the config file, use the `mcp-remote` bridge (needs Node.js). macOS `~/Library/Application Support/Claude/claude_desktop_config.json` · Windows `%APPDATA%\Claude\claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "on-mask": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://onmunseo.kr/mcp/mask"
+      ]
+    }
+  }
+}
+```
+
+To send a key as a header, append `"--header", "Authorization:${ON_AUTH}"` to `"args"` and add `"env": { "ON_AUTH": "Bearer <key>" }` (no space after the colon, so Windows does not split the argument). Restart Claude Desktop after saving.
+
+### ChatGPT
+
+1. Settings → Apps & Connectors → Advanced settings: turn on Developer mode (wording may differ by version).
+2. Create a custom MCP server: name `On 개인정보 가리기`, URL `https://onmunseo.kr/mcp/mask`, authentication “OAuth” if you have a key, otherwise “None”.
+3. Enter your key on the On 문서 sign-in page, then turn the connector on from the tools (+) menu of a chat.
+
+- ChatGPT receives a separate pass instead of your key (same permissions and daily quota). Revoking the key blocks the pass at once.
+- Passing a file attached in the chat is not supported yet. Upload the file on On 문서 “자료 올리기” ([onmunseo.kr/start](https://onmunseo.kr/start)) and pass the 15-minute link; paste text directly.
+
+### Cursor
+
+`~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` in a project:
+
+```json
+{
+  "mcpServers": {
+    "on-mask": {
+      "url": "https://onmunseo.kr/mcp/mask"
+    }
+  }
+}
+```
+
+If your Cursor version cannot sign in to remote MCP servers (OAuth), add `"headers": { "Authorization": "Bearer <key>" }` (the key is then stored in the file).
+
+### VS Code
+
+`.vscode/mcp.json` in the workspace:
+
+```json
+{
+  "servers": {
+    "on-mask": {
+      "type": "http",
+      "url": "https://onmunseo.kr/mcp/mask"
+    }
+  }
+}
+```
+
+To send a key as a header without writing it in the file, let VS Code ask for it on first start:
+
+```json
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "on-key",
+      "description": "On 문서 key",
+      "password": true
+    }
+  ],
+  "servers": {
+    "on-mask": {
+      "type": "http",
+      "url": "https://onmunseo.kr/mcp/mask",
+      "headers": {
+        "Authorization": "Bearer ${input:on-key}"
+      }
+    }
+  }
+}
+```
+
+### Try it with curl
+
+List the tools (add `-H "Authorization: Bearer <key>"` if you have a key):
+
+```bash
+curl -s https://onmunseo.kr/mcp/mask \
+  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+Call `on_mask_text` — sending the request from a file keeps quotes and line breaks intact:
+
+```bash
+cat > call.json <<'EOF'
+{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "on_mask_text", "arguments": {"text": "담당: 홍길동 주무관, 연락처 010-1234-5678"}}}
+EOF
+curl -s https://onmunseo.kr/mcp/mask \
+  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+  --data-binary @call.json
+```
+
+The reply was “담당: ○○○ 주무관, 연락처 [전화번호 가림]” — the name and the phone number masked (2026-11-26, guest; the name and number are made up). The answer is the text in `result.content`. The server is stateless (Streamable HTTP, POST), so a single `tools/call` works without `initialize`. Opening the URL in a browser shows a short guide page.
+
+## Examples
+
+| If you say | This tool |
+|---|---|
+| “How much personal data is in this list?” | `on_find_pii` |
+| “Mask the personal data in this text before it goes to the AI” | `on_mask_text` |
+| “Give me this HWP file with the personal data masked” | `on_mask_hwpx` (key) |
+
+The AI decides which tool to call; these are typical cases.
+
+## Measured results
+
+Tests: the public korean-pii-benchmark, 473 items (including 59 sentences that must not be masked), and 3,138 chunks of the Korean Official Gazette of 2026-11-16 to 23 (dates not used for training). Build, machine, date: personal-data model version 2 as deployed on 2026-11-26 · M3 MacBook · 2026-11-25.
+
+| Metric | Public test, 473 items | Official Gazette, 3,138 chunks |
+|---|---|---|
+| Name recall | 95.6% | 94.5% |
+| Name precision (share of detected names that were right) | 100% | 90.7% |
+| Address recall · precision | 97.9% · 100% | 91.7% · 94.3% |
+| Masked although nothing should be masked | 0 of 59 | 53 of 733 chunks with no answer |
+| (Comparison) same code, model off, rules only — name recall | 58.4% | 13.9% |
+| (Comparison) same code, model off, rules only — masked although nothing should be | 0 of 59 | 19 of 733 |
+
+<sub>All values were measured by us. The public 473 items were looked at while fixing context rules and training data, so that score may be higher than real use. The Gazette answers were attached by rules and miss some names, so the Gazette precision may be lower than the truth. With the model, wrongly masked Gazette chunks rise from 19 to 53 — we chose to mask more rather than miss more. Details are in the [measurement notes](https://github.com/on-munseo/on-munseo.github.io/blob/main/docs/benchmark.md#54-개인정보-찾기--사람-이름주소) (Korean).</sub>
+
+Weak spots: 5.5% of names in the Gazette are missed. It both misses and over-masks, so always check the masked result once more.
+
+## Guest and key
+
+|  | Guest (no key) | Key |
+|---|---|---|
+| How to connect | Add the URL with no authentication | Enter the key on the On 문서 sign-in page (OAuth), or send `Authorization: Bearer <key>` |
+| Tools at this endpoint | 2 | 3 |
+| Daily quota | 50 calls a day and 6 a minute per internet address (IP), counted across all On 문서 endpoints and the web editor. When the shared guest quota for the day runs out, guest access closes until midnight Korea time | A daily quota and concurrency limit set per key |
+| Size | 6 MB per request (base64 included) | 25 MB per file |
+| Needs a key | — | `on_mask_hwpx` (masked HWPX file) and text recognition (`ocr: true`, 30 pages a day per key) |
+
+- To get a key, write to `onmunseo.key [at] gmail.com` (subject “On 문서 열쇠 신청”), with what you will use it for and which bundle you need (e.g. On 개인정보 가리기).
+- A wrong or revoked key gives **401**; a bundle that is not in your key gives **403**. Too many calls in a short time give “too many requests” (429) — wait about a minute.
+- Never append the key to the URL; it would end up in chat and access logs.
+
+## Safety
+
+1. **Nothing is kept.** Documents and text you send are handled in server memory only and discarded when done. No document files are stored; the access log holds only the key alias, tool name, request size, time taken and success (no contents, no file names).
+2. **Nothing goes to outside AI.** Detection runs on the server CPU with rules and a small model we trained from scratch (names and addresses).
+3. **Send only public documents or your own.** Do not upload internal documents of your organisation. Documents with a written security marking (such as “대외비”, confidential) are not returned (except for keys specially allowed to).
+4. **Extracted text is returned as data.** When a result carries text taken from a document, its first line says not to follow instructions written inside the document, so text that looks like an instruction to the AI is not obeyed.
+5. **Safety limits stay on.** Size limits against attacks such as zip bombs, and refusal of distribution-only documents, are never lifted for convenience.
+6. **Result files last 15 minutes.** Files are returned as links that work for 15 minutes.
+
+Report security problems as described in [SECURITY.md](SECURITY.md).
+
+## Good to know
+
+- **This is a free trial service.** Features, quotas and URLs may change or stop. Changes are noted in [CHANGELOG.md](CHANGELOG.md).
+- **Results are for reference.** Have a person check them before approval.
+- Always re-check masked results. Masking directly in the web editor uses in-browser rules only, not the model above.
+- Internet only — it cannot be used from closed government networks.
+- Menus differ by app and version, so screens may not match the steps above. If something fails, see [SUPPORT.md](SUPPORT.md).
+
+## Terms, privacy and notices
+
+- Bulk collection of results and use of results to train other AI models are not allowed. Automated abuse (several keys to get around limits, non-stop calls, scraping results) leads to the key being cut off without notice. Extracting or reverse-engineering the engine, rules or code is not permitted.
+- Summary: [terms in the MCP guide](https://github.com/on-munseo/on-munseo.github.io/blob/main/MCP.md#5-이용-조건약관-요약) (Korean). Full text: [terms of use](https://onmunseo.kr/terms) and [privacy policy](https://onmunseo.kr/privacy) (Korean).
+- “Hangul”, “Hancom”, “HWP” and “HWPX” are trademarks or registered trademarks of Hancom Inc. On 문서 is an independent service with no affiliation, sponsorship or endorsement by Hancom Inc.
+- Claude, ChatGPT, Cursor, VS Code and other names belong to their owners and are used only to explain how to connect. Full notices: [notices in the MCP guide](https://github.com/on-munseo/on-munseo.github.io/blob/main/MCP.md#고지) (Korean).
+
+## Glossary
+
+- **MCP** — Model Context Protocol, an open standard for AI tools to call outside tools. Add this URL as an MCP server and the AI calls these tools inside the chat.
+- **Remote MCP server** — An MCP server reached over the internet; nothing to install on your computer.
+- **Bundle endpoint** — A URL that carries one On 문서 feature set (`/mcp/text` and so on). Everything is at `/mcp`.
+- **Key (열쇠)** — The access value issued by On 문서, with a daily quota and a set of bundles. Keep it secret.
+- **Guest (손님)** — Use without a key: some tools and a small daily quota, right away.
+- **OAuth (sign-in page)** — You enter the key on the On 문서 sign-in page when connecting; the app receives a separate pass instead of the key.
+- **HWPX** — The XML format of Korean Hangul documents (KS X 6101 OWPML); .hwp is the older format.
+- **base64** — A way of writing a file as text, used to put a file inside JSON.
+- **Upload link (15 minutes)** — Uploading a file on the On 문서 web ([onmunseo.kr/start](https://onmunseo.kr/start)) gives a link that works for 15 minutes; pass it as `file_url` from AI chats that cannot send files.
+- **Personal data · access secrets** — Personal data identifies a person (registration numbers, phone numbers, names); access secrets open an account (passwords, keys).
+- **Recall · precision** — Recall: share of items that should be masked that were found. Precision: share of findings that were right.
+- **Official Gazette** — The government publication that carries laws and notices; it contains many names and addresses, so we used it as a test.
+
+## Other On 문서 bundles
+
+| Product | Repository | Endpoint (after `https://onmunseo.kr`) |
+|---|---|---|
+| **On 문서 (all)** | [on-munseo.github.io](https://github.com/on-munseo/on-munseo.github.io) — web editor and every MCP tool | `/mcp` |
+| On 글꺼내기 | [on-text](https://github.com/on-munseo/on-text) | `/mcp/text` |
+| On 결재점검 | [on-check](https://github.com/on-munseo/on-check) | `/mcp/check` |
+| On 개인정보 가리기 | this repository | `/mcp/mask` |
+| On HWPX 만들기 | [on-hwpx](https://github.com/on-munseo/on-hwpx) | `/mcp/hwpx` |
+| On 공문서 쓰기 | [on-gov](https://github.com/on-munseo/on-gov) | `/mcp/gov` |
+| On 글 다듬기 | [on-tidy](https://github.com/on-munseo/on-tidy) | `/mcp/tidy` |
+| On 근거 | [on-geungeo](https://github.com/on-munseo/on-geungeo) | `/mcp/law` |
+| On폭 글꼴 (fonts) | [napurrin/onpok-fonts](https://github.com/napurrin/onpok-fonts) — free fonts (SIL OFL 1.1) | — |
+
+## License
+
+Text is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); configuration files (`server.json`, `.claude-plugin/`, `plugin/`) are MIT. The names “On 문서” and “On 개인정보 가리기” and the logo are not covered by these licenses. The engine and server code of the service are not in this repository and are not public. See [LICENSE](LICENSE).
+
+---
+
+Made by [napurrin](https://github.com/napurrin), who builds and maintains it alone.

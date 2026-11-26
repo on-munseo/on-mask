@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "on-mask": {
+      "type": "http",
+      "url": "https://onmunseo.kr/mcp/mask"
+    }
+  }
+}

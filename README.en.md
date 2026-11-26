@@ -10,6 +10,34 @@ A remote MCP server that finds personal data in Korean documents and text, repor
 
 </div>
 
+<!-- ai-install -->
+## For AI assistants — installing this repository
+
+Nothing to download or build: register the remote MCP server `https://onmunseo.kr/mcp/mask` in the user's AI tool at **user scope**. **No key or sign-in is needed** — skip the sign-in step and the tools work as a guest. Run only the line for the tool in use.
+
+- **Claude Code**
+  ```bash
+  claude mcp add --transport http -s user on-mask https://onmunseo.kr/mcp/mask
+  ```
+- **Codex** — append two lines to the config file (`~/.codex/config.toml`; skipped if already there). Do not use `codex mcp add --url` — it opens a browser sign-in window right away.
+  ```bash
+  C="${CODEX_HOME:-$HOME/.codex}"; mkdir -p "$C"; touch "$C/config.toml"; if ! (cd / && codex mcp get on-mask >/dev/null 2>&1); then if cp "$C/config.toml" "$C/config.toml.bak-on-mask"; then printf '\n[mcp_servers.on-mask]\nurl = "https://onmunseo.kr/mcp/mask"\n' >> "$C/config.toml"; (cd / && codex mcp get on-mask >/dev/null 2>&1) || { cp "$C/config.toml.bak-on-mask" "$C/config.toml"; echo "자동으로 더하지 못했습니다 — config.toml 에 손으로 더해 주세요"; }; else echo "백업을 만들지 못해 그만둡니다 — config.toml 은 그대로입니다"; fi; fi; (cd / && codex mcp get on-mask)
+  ```
+  On Windows, or where the `codex` command is not installed (IDE extension only), add the two lines `[mcp_servers.on-mask]` and `url = "https://onmunseo.kr/mcp/mask"` to the end of that file by hand (if the file already has a one-line `mcp_servers = { … }` table, add `on-mask = { url = "https://onmunseo.kr/mcp/mask" }` inside it instead).
+- **Cursor** — add one entry to `"mcpServers"` in `~/.cursor/mcp.json` (keep the other servers). For people: [Add to Cursor](https://cursor.com/install-mcp?name=on-mask&config=eyJ1cmwiOiJodHRwczovL29ubXVuc2VvLmtyL21jcC9tYXNrIn0%3D).
+  ```json
+  "on-mask": { "url": "https://onmunseo.kr/mcp/mask" }
+  ```
+- **VS Code** — for people: [Add to VS Code](https://insiders.vscode.dev/redirect/mcp/install?name=on-mask&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fonmunseo.kr%2Fmcp%2Fmask%22%7D).
+  ```bash
+  code --add-mcp '{"name":"on-mask","type":"http","url":"https://onmunseo.kr/mcp/mask"}'
+  ```
+- **Claude Desktop · claude.ai** — done by the person in the app: Settings → Connectors → Add custom connector → name `On 개인정보 가리기`, URL `https://onmunseo.kr/mcp/mask` → Connect.
+
+The tools do not attach to the conversation that registered them. When done, tell the user: "Restart the tool or open a new conversation to see the On 개인정보 가리기 tools." If `claude mcp list` (Codex: `codex mcp list`) lists `on-mask`, it is registered. Full steps (Korean): [llms-install.md](llms-install.md)
+
+<!-- ai-install -->
+
 Finds personal data — resident and alien registration numbers, mobile numbers, e-mail, account, card, passport, licence and vehicle numbers, addresses and people’s names — and access secrets (such as password fields) in a document (HWP/HWPX, PDF, Word and more) or pasted text. It reports only the kinds, counts, masked previews and positions of what it found (never the full values), or returns the text masked like “[전화번호 가림]” (phone number masked). Detection combines rules with a small model we trained from scratch (names and addresses); nothing is sent to outside AI companies.
 
 This repository holds only the setup guide and configuration files (there is no web page here — to use a screen, open the [On 문서 web editor](https://onmunseo.kr/app/)). The engine and server code of the service are not public. The service and its tools speak Korean.

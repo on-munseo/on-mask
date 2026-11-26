@@ -17,7 +17,15 @@ This repository holds only the setup guide and configuration files (there is no 
 > [!IMPORTANT]
 > **Your document goes to the On 문서 server.** Documents and text sent to this endpoint are processed on the server (`https://onmunseo.kr`). The server handles them in memory only and discards them when done; it keeps no document files, contents or file names. The access log holds only the key alias, tool name, request size, time taken and success. To mask without sending anything to the server, use “개인정보 가리기” (mask personal data) in the On 문서 web editor ([onmunseo.kr/app/](https://onmunseo.kr/app/)) — it masks inside your browser with rules only (the model below is not used there).
 
-**Jump to:** [Why](#in-short--why-use-it) · [Tools](#what-it-does) · [Connect](#connect) · [Examples](#examples) · [Measured results](#measured-results) · [Guest and key](#guest-and-key) · [Safety](#safety) · [Good to know](#good-to-know)
+## Comparing with other tools
+
+Measured by us on the same documents with the same scorer — not an official ranking. Versions, conditions and definitions are in the [benchmark notes](https://github.com/on-munseo/on-munseo.github.io/blob/main/docs/benchmark.md) (Korean).
+
+- **Finding personal names:** rules plus our own small model running on the server CPU — name recall 95.6% on the public 473-case test (58.4% with rules only, same code) and 94.5% on 3,138 Official Gazette fragments from dates not used for training (precision 90.7%; 53 of 733 fragments with nothing to mask were masked anyway), 2026-11-25.
+- Masking in the web editor uses browser-side rules only and never sends the document to the server (this model is not used there).
+- **Where documents go:** documents sent to this address are processed only in memory on the On 문서 server (a data centre in Korea) and discarded afterwards; they are not sent to any outside AI company. Send only public documents or your own to this server-side address; handle internal documents of your organisation with the browser-only features of the [web editor](https://onmunseo.kr/app/) (open, edit and save HWP/HWPX, the pre-approval check, masking personal data) — attachment text extraction, OCR and HWPX creation in the web editor still go through the server.
+
+**Jump to:** [Comparing](#comparing-with-other-tools) · [Why](#in-short--why-use-it) · [Tools](#what-it-does) · [Connect](#connect) · [Examples](#examples) · [Measured results](#measured-results) · [Guest and key](#guest-and-key) · [Safety](#safety) · [Good to know](#good-to-know)
 
 ## In short — why use it
 
@@ -26,7 +34,7 @@ This repository holds only the setup guide and configuration files (there is no 
 | You delete phone and registration numbers one by one before handing text to an AI | `on_mask_text` finds them and returns the text masked, like “[전화번호 가림]” |
 | You want to know first what is in there and how much | `on_find_pii` reports kinds, counts, masked previews and positions only — never the full values |
 | Names are hard to catch with rules alone | A small model is added to the rules for names and addresses (see results: name recall on the public test 58.4% with rules only, 95.6% with the model) |
-| You need a masked HWPX file | `on_mask_hwpx` returns a masked Korean document file (key holders) |
+| You need a masked HWPX file | `on_mask_hwpx` returns a masked Korean document file |
 
 **When you do not need it:** If there are only one or two items, deleting them yourself is quicker. For documents you do not want to send to a server, use the web editor (masks in your browser) or mask by hand.
 
@@ -36,9 +44,9 @@ This repository holds only the setup guide and configuration files (there is no 
 |---|---|---|
 | `on_find_pii` | Returns the kinds, counts, masked previews and positions (paragraph) of personal data and access secrets in a document or pasted `text` (up to 300,000 characters); never the full values | yes |
 | `on_mask_text` | Returns the document’s text and tables (or `text`) as Markdown with items masked, like “[전화번호 가림]” | yes |
-| `on_mask_hwpx` | A Korean document file (HWPX) with personal data masked; the download link lasts 15 minutes | key |
+| `on_mask_hwpx` | A Korean document file (HWPX) with personal data masked; the download link lasts 15 minutes | yes |
 
-- The 2 guest tools were checked on 2026-11-26 by calling `tools/list` on the live server as a guest.
+- The 3 guest tools were checked on 2026-11-27 by calling `tools/list` on the live server as a guest.
 
 ## Connect
 
@@ -96,6 +104,17 @@ To send a key as a header, append `"--header", "Authorization:${ON_AUTH}"` to `"
 
 - ChatGPT receives a separate pass instead of your key (same permissions and daily quota). Revoking the key blocks the pass at once.
 - Passing a file attached in the chat is not supported yet. Upload the file on On 문서 “자료 올리기” ([onmunseo.kr/start](https://onmunseo.kr/start)) and pass the 15-minute link; paste text directly.
+
+### Codex
+
+Without a key, add two lines to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.on-mask]
+url = "https://onmunseo.kr/mcp/mask"
+```
+
+- `codex mcp add` opens the On 문서 sign-in window right away. With a key, enter it there; without one, close it (Ctrl-C) and use the two lines above.
 
 ### Cursor
 
@@ -181,7 +200,7 @@ The reply was “담당: ○○○ 주무관, 연락처 [전화번호 가림]”
 |---|---|
 | “How much personal data is in this list?” | `on_find_pii` |
 | “Mask the personal data in this text before it goes to the AI” | `on_mask_text` |
-| “Give me this HWP file with the personal data masked” | `on_mask_hwpx` (key) |
+| “Give me this HWP file with the personal data masked” | `on_mask_hwpx` |
 
 The AI decides which tool to call; these are typical cases.
 
@@ -208,9 +227,9 @@ Weak spots: 5.5% of names in the Gazette are missed. It both misses and over-mas
 |---|---|---|
 | How to connect | Add the URL with no authentication | Enter the key on the On 문서 sign-in page (OAuth), or send `Authorization: Bearer <key>` |
 | Tools at this endpoint | 2 | 3 |
-| Daily quota | 50 calls a day and 6 a minute per internet address (IP), counted across all On 문서 endpoints and the web editor. When the shared guest quota for the day runs out, guest access closes until midnight Korea time | A daily quota and concurrency limit set per key |
+| Daily quota | 50 calls a day and 6 a minute (the statute tools `law_`·`med_` have their own 100 a day and 20 a minute) per internet address (IP), counted across all On 문서 endpoints and the web editor. When the shared guest quota for the day runs out, guest access closes until midnight Korea time | A daily quota and concurrency limit set per key |
 | Size | 6 MB per request (base64 included) | 25 MB per file |
-| Needs a key | — | `on_mask_hwpx` (masked HWPX file) and text recognition (`ocr: true`, 30 pages a day per key) |
+| Needs a key | — | Text recognition (`ocr: true`, 30 pages a day per key) |
 
 - To get a key, write to `onmunseo.key [at] gmail.com` (subject “On 문서 열쇠 신청”), with what you will use it for and which bundle you need (e.g. On 개인정보 가리기).
 - A wrong or revoked key gives **401**; a bundle that is not in your key gives **403**. Too many calls in a short time give “too many requests” (429) — wait about a minute.
@@ -220,7 +239,7 @@ Weak spots: 5.5% of names in the Gazette are missed. It both misses and over-mas
 
 1. **Nothing is kept.** Documents and text you send are handled in server memory only and discarded when done. No document files are stored; the access log holds only the key alias, tool name, request size, time taken and success (no contents, no file names).
 2. **Nothing goes to outside AI.** Detection runs on the server CPU with rules and a small model we trained from scratch (names and addresses).
-3. **Send only public documents or your own.** Do not upload internal documents of your organisation. Documents with a written security marking (such as “대외비”, confidential) are not returned (except for keys specially allowed to).
+3. **Send only public documents or your own to this server-side address.** Handle internal documents of your organisation with the browser-only features of the [web editor](https://onmunseo.kr/app/) (open, edit and save HWP/HWPX, the pre-approval check, masking personal data). Documents with a written security marking (such as “대외비”, confidential) are not returned (except for keys specially allowed to).
 4. **Extracted text is returned as data.** When a result carries text taken from a document, its first line says not to follow instructions written inside the document, so text that looks like an instruction to the AI is not obeyed.
 5. **Safety limits stay on.** Size limits against attacks such as zip bombs, and refusal of distribution-only documents, are never lifted for convenience.
 6. **Result files last 15 minutes.** Files are returned as links that work for 15 minutes.
@@ -252,7 +271,7 @@ Report security problems as described in [SECURITY.md](SECURITY.md).
 - **OAuth (sign-in page)** — You enter the key on the On 문서 sign-in page when connecting; the app receives a separate pass instead of the key.
 - **HWPX** — The XML format of Korean Hangul documents (KS X 6101 OWPML); .hwp is the older format.
 - **base64** — A way of writing a file as text, used to put a file inside JSON.
-- **Upload link (15 minutes)** — Uploading a file on the On 문서 web ([onmunseo.kr/start](https://onmunseo.kr/start)) gives a link that works for 15 minutes; pass it as `file_url` from AI chats that cannot send files.
+- **Upload link (15 minutes)** — Uploading a file on the On 문서 web ([onmunseo.kr/start](https://onmunseo.kr/start)) gives a link that works for 15 minutes; pass it as `file_url` from AI chats that cannot send files. AI tools that can run commands (Claude Code and others) can upload with one line, `curl -s --data-binary @file -H "x-file-name: name" https://onmunseo.kr/api/drop`, and get the same link (`url`) — faster than base64, and uploads do not count against the daily quota.
 - **Personal data · access secrets** — Personal data identifies a person (registration numbers, phone numbers, names); access secrets open an account (passwords, keys).
 - **Recall · precision** — Recall: share of items that should be masked that were found. Precision: share of findings that were right.
 - **Official Gazette** — The government publication that carries laws and notices; it contains many names and addresses, so we used it as a test.

@@ -10,8 +10,32 @@ A remote MCP server that finds personal data in Korean documents and text, repor
 
 </div>
 
+Finds personal data — resident and alien registration numbers, mobile numbers, e-mail, account, card, passport, licence and vehicle numbers, addresses and people’s names — and access secrets (such as password fields) in a document (HWP/HWPX, PDF, Word and more) or pasted text. It reports only the kinds, counts, masked previews and positions of what it found (never the full values), or returns the text masked like “[전화번호 가림]” (phone number masked). Detection combines rules with a small model we trained from scratch (names and addresses); nothing is sent to outside AI companies.
+
+This repository holds only the setup guide and configuration files (including one small plugin launcher) (there is no web page here — to use a screen, open the [On 문서 web editor](https://onmunseo.kr/app/)). The engine and server code of the service are not public. The service and its tools speak Korean.
+
+> [!IMPORTANT]
+> **Your document goes to the On 문서 server.** Documents and text sent to this endpoint are processed on the server (`https://onmunseo.kr`). The server handles them in memory only and discards them when done; it keeps no document files, contents or file names. The access log holds only the key alias, tool name, request size, time taken and success. To mask without sending anything to the server, use “개인정보 가리기” (mask personal data) in the On 문서 web editor ([onmunseo.kr/app/](https://onmunseo.kr/app/)) — it masks inside your browser with rules only (the model below is not used there).
+
+- **Finding personal names:** rules plus our own small model running on the server CPU — name recall 95.6% on the public 473-case test (58.4% with rules only, same code) and 94.5% on 3,138 Official Gazette fragments from dates not used for training (precision 90.7%; 53 of 733 fragments with nothing to mask were masked anyway), 2026-11-25 — our own measurements; details in [Measured results](#measured-results).
+- Masking in the web editor uses browser-side rules only and never sends the document to the server (this model is not used there).
+- **Where documents go:** documents sent to this address are processed only in memory on the On 문서 server (a data centre in Korea) and discarded afterwards; they are not sent to any outside AI company. Send only public documents or your own to this server-side address; handle internal documents of your organisation with the browser-only features of the [web editor](https://onmunseo.kr/app/) (open, edit and save HWP/HWPX, the pre-approval check, masking personal data) — attachment text extraction, OCR and HWPX creation in the web editor still go through the server.
+
+**Jump to:** [Why](#in-short--why-use-it) · [Install](#installation-guide-for-people-and-ai-assistants) · [Measured results](#measured-results) · [Tools](#what-it-does) · [Connect](#connect) · [Examples](#examples) · [Guest and key](#guest-and-key) · [Safety](#safety) · [Good to know](#good-to-know)
+
+## In short — why use it
+
+| Common pain | With On 개인정보 가리기 |
+|---|---|
+| You delete phone and registration numbers one by one before handing text to an AI | `on_mask_text` finds them and returns the text masked, like “[전화번호 가림]” |
+| You want to know first what is in there and how much | `on_find_pii` reports kinds, counts, masked previews and positions only — never the full values |
+| Names are hard to catch with rules alone | A small model is added to the rules for names and addresses (see results: name recall on the public test 58.4% with rules only, 95.6% with the model) |
+| You need a masked HWPX file | `on_mask_hwpx` returns a masked Korean document file |
+
+**When you do not need it:** If there are only one or two items, deleting them yourself is quicker. For documents you do not want to send to a server, use the web editor (masks in your browser) or mask by hand.
+
 <!-- ai-install -->
-## For AI assistants — installing this repository
+## Installation guide (for people and AI assistants)
 
 There are three paths; **start with ①**. None needs a key or sign-in. The tools of this repository (On 개인정보 가리기 — finding and masking personal data) are in ① the local edition (the npm package `on-munseo-local` by the same maker, on-munseo — see the checks below) — when simply asked to install, register ①. `plugin/` (the Claude Code plugin) in this repository adds ①, and `server.json` (for the official MCP registry) lists ③, the server edition of this bundle.
 
@@ -64,33 +88,22 @@ The tools do not attach to the conversation that registered them. When done, tel
 
 <!-- ai-install -->
 
-Finds personal data — resident and alien registration numbers, mobile numbers, e-mail, account, card, passport, licence and vehicle numbers, addresses and people’s names — and access secrets (such as password fields) in a document (HWP/HWPX, PDF, Word and more) or pasted text. It reports only the kinds, counts, masked previews and positions of what it found (never the full values), or returns the text masked like “[전화번호 가림]” (phone number masked). Detection combines rules with a small model we trained from scratch (names and addresses); nothing is sent to outside AI companies.
+## Measured results
 
-This repository holds only the setup guide and configuration files (including one small plugin launcher) (there is no web page here — to use a screen, open the [On 문서 web editor](https://onmunseo.kr/app/)). The engine and server code of the service are not public. The service and its tools speak Korean.
+Tests: the public korean-pii-benchmark, 473 items (including 59 sentences that must not be masked), and 3,138 chunks of the Korean Official Gazette of 2026-11-16 to 23 (dates not used for training). Build, machine, date: personal-data model version 2 as deployed on 2026-11-26 · M3 MacBook · 2026-11-25.
 
-> [!IMPORTANT]
-> **Your document goes to the On 문서 server.** Documents and text sent to this endpoint are processed on the server (`https://onmunseo.kr`). The server handles them in memory only and discards them when done; it keeps no document files, contents or file names. The access log holds only the key alias, tool name, request size, time taken and success. To mask without sending anything to the server, use “개인정보 가리기” (mask personal data) in the On 문서 web editor ([onmunseo.kr/app/](https://onmunseo.kr/app/)) — it masks inside your browser with rules only (the model below is not used there).
+| Metric | Public test, 473 items | Official Gazette, 3,138 chunks |
+|---|---|---|
+| Name recall | 95.6% | 94.5% |
+| Name precision (share of detected names that were right) | 100% | 90.7% |
+| Address recall · precision | 97.9% · 100% | 91.7% · 94.3% |
+| Masked although nothing should be masked | 0 of 59 | 53 of 733 chunks with no answer |
+| (Comparison) same code, model off, rules only — name recall | 58.4% | 13.9% |
+| (Comparison) same code, model off, rules only — masked although nothing should be | 0 of 59 | 19 of 733 |
 
-## Comparing with other tools
+<sub>All values were measured by us. The public 473 items were looked at while fixing context rules and training data, so that score may be higher than real use. The Gazette answers were attached by rules and miss some names, so the Gazette precision may be lower than the truth. With the model, wrongly masked Gazette chunks rise from 19 to 53 — we chose to mask more rather than miss more. Details are in the [measurement notes](https://github.com/on-munseo/on-munseo.github.io/blob/main/docs/benchmark.md#54-개인정보-찾기--사람-이름주소) (Korean).</sub>
 
-Measured by us on the same documents with the same scorer — not an official ranking. Versions, conditions and definitions are in the [benchmark notes](https://github.com/on-munseo/on-munseo.github.io/blob/main/docs/benchmark.md) (Korean).
-
-- **Finding personal names:** rules plus our own small model running on the server CPU — name recall 95.6% on the public 473-case test (58.4% with rules only, same code) and 94.5% on 3,138 Official Gazette fragments from dates not used for training (precision 90.7%; 53 of 733 fragments with nothing to mask were masked anyway), 2026-11-25.
-- Masking in the web editor uses browser-side rules only and never sends the document to the server (this model is not used there).
-- **Where documents go:** documents sent to this address are processed only in memory on the On 문서 server (a data centre in Korea) and discarded afterwards; they are not sent to any outside AI company. Send only public documents or your own to this server-side address; handle internal documents of your organisation with the browser-only features of the [web editor](https://onmunseo.kr/app/) (open, edit and save HWP/HWPX, the pre-approval check, masking personal data) — attachment text extraction, OCR and HWPX creation in the web editor still go through the server.
-
-**Jump to:** [Comparing](#comparing-with-other-tools) · [Why](#in-short--why-use-it) · [Tools](#what-it-does) · [Connect](#connect) · [Examples](#examples) · [Measured results](#measured-results) · [Guest and key](#guest-and-key) · [Safety](#safety) · [Good to know](#good-to-know)
-
-## In short — why use it
-
-| Common pain | With On 개인정보 가리기 |
-|---|---|
-| You delete phone and registration numbers one by one before handing text to an AI | `on_mask_text` finds them and returns the text masked, like “[전화번호 가림]” |
-| You want to know first what is in there and how much | `on_find_pii` reports kinds, counts, masked previews and positions only — never the full values |
-| Names are hard to catch with rules alone | A small model is added to the rules for names and addresses (see results: name recall on the public test 58.4% with rules only, 95.6% with the model) |
-| You need a masked HWPX file | `on_mask_hwpx` returns a masked Korean document file |
-
-**When you do not need it:** If there are only one or two items, deleting them yourself is quicker. For documents you do not want to send to a server, use the web editor (masks in your browser) or mask by hand.
+Weak spots: 5.5% of names in the Gazette are missed. It both misses and over-masks, so always check the masked result once more.
 
 ## What it does
 
@@ -104,7 +117,7 @@ Measured by us on the same documents with the same scorer — not an official ra
 
 ## Connect
 
-Of the three paths at the top ([For AI assistants](#for-ai-assistants--installing-this-repository): ① local edition · ② pair address · ③ server edition), this section details ③, the server edition of this bundle, for each tool.
+Of the three paths in the [installation guide](#installation-guide-for-people-and-ai-assistants) above (① local edition · ② pair address · ③ server edition), this section details ③, the server edition of this bundle, for each tool.
 
 **Claude Code** — one line in the terminal (`-s user` makes it available in every folder):
 
@@ -259,23 +272,6 @@ The reply was “담당: ○○○ 주무관, 연락처 [전화번호 가림]”
 | “Give me this HWP file with the personal data masked” | `on_mask_hwpx` |
 
 The AI decides which tool to call; these are typical cases.
-
-## Measured results
-
-Tests: the public korean-pii-benchmark, 473 items (including 59 sentences that must not be masked), and 3,138 chunks of the Korean Official Gazette of 2026-11-16 to 23 (dates not used for training). Build, machine, date: personal-data model version 2 as deployed on 2026-11-26 · M3 MacBook · 2026-11-25.
-
-| Metric | Public test, 473 items | Official Gazette, 3,138 chunks |
-|---|---|---|
-| Name recall | 95.6% | 94.5% |
-| Name precision (share of detected names that were right) | 100% | 90.7% |
-| Address recall · precision | 97.9% · 100% | 91.7% · 94.3% |
-| Masked although nothing should be masked | 0 of 59 | 53 of 733 chunks with no answer |
-| (Comparison) same code, model off, rules only — name recall | 58.4% | 13.9% |
-| (Comparison) same code, model off, rules only — masked although nothing should be | 0 of 59 | 19 of 733 |
-
-<sub>All values were measured by us. The public 473 items were looked at while fixing context rules and training data, so that score may be higher than real use. The Gazette answers were attached by rules and miss some names, so the Gazette precision may be lower than the truth. With the model, wrongly masked Gazette chunks rise from 19 to 53 — we chose to mask more rather than miss more. Details are in the [measurement notes](https://github.com/on-munseo/on-munseo.github.io/blob/main/docs/benchmark.md#54-개인정보-찾기--사람-이름주소) (Korean).</sub>
-
-Weak spots: 5.5% of names in the Gazette are missed. It both misses and over-masks, so always check the masked result once more.
 
 ## Guest and key
 

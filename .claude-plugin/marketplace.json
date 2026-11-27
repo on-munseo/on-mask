@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "on-mask",
-  "description": "On 개인정보 가리기 — 문서나 글에서 개인정보를 찾아 종류·개수를 알려 주고, 가린 글로 돌려주는 원격 MCP 서버 연결 꾸러미",
+  "description": "On 개인정보 가리기 — 내 PC 판(npm on-munseo-local) 을 붙이는 Claude Code 플러그인 꾸러미",
   "owner": {
     "name": "On 문서",
     "url": "https://github.com/on-munseo"
@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "on-mask",
-      "description": "On 개인정보 가리기 원격 MCP(https://onmunseo.kr/mcp/mask) 연결 — 문서나 글에서 개인정보를 찾아 종류·개수를 알려 주고, 가린 글로 돌려주는 원격 MCP 서버",
+      "description": "On 개인정보 가리기(개인정보 찾기·가리기) — 내 PC 판(npm on-munseo-local, 문서가 이 컴퓨터 밖으로 안 감), Node.js 20 이상",
       "author": {
         "name": "On 문서"
       },

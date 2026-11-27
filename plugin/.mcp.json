@@ -1,8 +1,10 @@
 {
   "mcpServers": {
-    "on-mask": {
-      "type": "http",
-      "url": "https://onmunseo.kr/mcp/mask"
+    "on-local": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/run-local.mjs"
+      ]
     }
   }
 }

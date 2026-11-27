@@ -5,6 +5,10 @@
   "description": "Find and mask personal data (registration and phone numbers, names, addresses) in Korean text",
   "version": "1.0.0",
   "websiteUrl": "https://github.com/on-munseo/on-mask",
+  "repository": {
+    "url": "https://github.com/on-munseo/on-mask",
+    "source": "github"
+  },
   "remotes": [
     {
       "type": "streamable-http",

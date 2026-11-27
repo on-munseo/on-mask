@@ -13,7 +13,7 @@ A remote MCP server that finds personal data in Korean documents and text, repor
 <!-- ai-install -->
 ## For AI assistants — installing this repository
 
-There are three paths; **start with ①**. None needs a key or sign-in. The tools of this repository (On 개인정보 가리기 — finding and masking personal data) are in ① the local edition (the npm package `on-munseo-local` by the same maker, on-munseo — see the checks below) — when simply asked to install, register ①. `plugin/` and `server.json` in this repository are the settings for ③, the server edition of this bundle.
+There are three paths; **start with ①**. None needs a key or sign-in. The tools of this repository (On 개인정보 가리기 — finding and masking personal data) are in ① the local edition (the npm package `on-munseo-local` by the same maker, on-munseo — see the checks below) — when simply asked to install, register ①. `plugin/` (the Claude Code plugin) in this repository adds ①, and `server.json` (for the official MCP registry) lists ③, the server edition of this bundle.
 
 **① Local edition — documents never leave this computer (first).** Extracts text, masks personal data and runs pre-approval checks, and writes government-style HWPX, makes HWPX files and tidies text, on this computer. The program does not use the internet (check with `on_local_info` after installing — npx asking the npm registry for a newer version at start-up is npx itself; to avoid even that, `npm install -g on-munseo-local` and register the command `on-munseo-local`). Needs Node.js 20+.
 - **Only the AI tool in use** (what an assistant should run — other tools' settings are left alone)
@@ -65,7 +65,7 @@ The tools do not attach to the conversation that registered them. When done, tel
 
 Finds personal data — resident and alien registration numbers, mobile numbers, e-mail, account, card, passport, licence and vehicle numbers, addresses and people’s names — and access secrets (such as password fields) in a document (HWP/HWPX, PDF, Word and more) or pasted text. It reports only the kinds, counts, masked previews and positions of what it found (never the full values), or returns the text masked like “[전화번호 가림]” (phone number masked). Detection combines rules with a small model we trained from scratch (names and addresses); nothing is sent to outside AI companies.
 
-This repository holds only the setup guide and configuration files (there is no web page here — to use a screen, open the [On 문서 web editor](https://onmunseo.kr/app/)). The engine and server code of the service are not public. The service and its tools speak Korean.
+This repository holds only the setup guide and configuration files (including one small plugin launcher) (there is no web page here — to use a screen, open the [On 문서 web editor](https://onmunseo.kr/app/)). The engine and server code of the service are not public. The service and its tools speak Korean.
 
 > [!IMPORTANT]
 > **Your document goes to the On 문서 server.** Documents and text sent to this endpoint are processed on the server (`https://onmunseo.kr`). The server handles them in memory only and discards them when done; it keeps no document files, contents or file names. The access log holds only the key alias, tool name, request size, time taken and success. To mask without sending anything to the server, use “개인정보 가리기” (mask personal data) in the On 문서 web editor ([onmunseo.kr/app/](https://onmunseo.kr/app/)) — it masks inside your browser with rules only (the model below is not used there).
@@ -111,7 +111,7 @@ Of the three paths at the top ([For AI assistants](#for-ai-assistants--installin
 claude mcp add --transport http -s user on-mask https://onmunseo.kr/mcp/mask
 ```
 
-**Claude Code plugin** — one line (Claude Code 2.1.275 or later):
+**Claude Code plugin** — adds ① the local edition (Node.js 20+; works on Windows too — the small launcher `plugin/run-local.mjs` starts npx). One line (Claude Code 2.1.275 or later):
 
 ```bash
 claude plugin install on-mask --marketplace on-munseo/on-mask

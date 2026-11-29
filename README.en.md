@@ -8,6 +8,8 @@ A remote MCP server that finds personal data in Korean documents and text, repor
 
 `https://onmunseo.kr/mcp/mask`
 
+Part of On Document · stars and release news live in the [main repository](https://github.com/on-munseo/on-munseo.github.io)
+
 </div>
 
 Finds personal data — resident and alien registration numbers, mobile numbers, e-mail, account, card, passport, licence and vehicle numbers, addresses and people’s names — and access secrets (such as password fields) in a document (HWP/HWPX, PDF, Word and more) or pasted text. It reports only the kinds, counts, masked previews and positions of what it found (never the full values), or returns the text masked like “[전화번호 가림]” (phone number masked). Detection combines rules with a small model we trained from scratch (names and addresses); nothing is sent to outside AI companies.
